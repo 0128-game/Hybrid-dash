@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HYBRID DASH</title>
+<style>
+:root{
+  --bg:#050505; --panel:#151515; --panel2:#222; --line:#333; --text:#f2f2f2;
+  --muted:#8a8a8a; --accent:#00ff00; --accent-ink:#021a02; --tile:#000; --warn:#ffb020;
+  color-scheme:dark;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,select{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,label:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hidden{display:none!important}
+.logo{font-family:Impact,"Haettenschweiler","Arial Narrow Bold","Arial Black",sans-serif;color:var(--accent);letter-spacing:.02em;margin:0;font-weight:normal}
+.mono{font-family:Consolas,ui-monospace,Menlo,"Courier New",monospace}
+
+/* ---------- 設定画面 ---------- */
+#setup{height:100%;overflow-y:auto;display:flex;justify-content:center;padding:24px 16px}
+.setup-inner{width:100%;max-width:520px}
+#setup .logo{font-size:44px;line-height:1}
+.sub{color:var(--muted);margin:6px 0 24px;font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:14px}
+.card h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:600}
+.count{font-size:28px;font-weight:700;margin:0 0 12px}
+.count small{font-size:14px;color:var(--muted);font-weight:400;margin-left:6px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:11px 14px;cursor:pointer;flex:1 1 auto;min-height:44px}
+.btn:hover{border-color:#555}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.btn.primary:disabled{opacity:.35;cursor:not-allowed}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg label{position:relative;flex:1;text-align:center;padding:10px 6px;cursor:pointer;background:var(--panel2);font-size:14px;min-height:44px;display:flex;align-items:center;justify-content:center}
+.seg label+label{border-left:1px solid var(--line)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg input:checked+span{color:var(--accent);font-weight:700}
+.seg label:has(input:checked){background:#0d260d}
+.hint{color:var(--muted);font-size:12px;margin:8px 0 0;line-height:1.6}
+/* ---------- フォルダ / ファイル別の追加倍率 ---------- */
+.source-list{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+.source-card{border:1px solid var(--line);border-radius:7px;background:#101010;padding:12px;min-width:0}
+.source-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.source-title{font-size:13px;font-weight:700;min-width:0;overflow-wrap:anywhere;flex:1 1 160px}
+.source-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.factor-label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:var(--muted);font-size:12px}
+.factor{width:67px;min-height:36px;padding:5px 6px;background:var(--panel2);border:1px solid #525252;border-radius:5px;color:var(--text);font:inherit;font-size:14px;text-align:right}
+.factor:focus-visible,.folder-search:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.factor-override{width:69px}
+.mini-btn{background:var(--panel2);color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:6px 8px;min-height:36px;cursor:pointer;font-size:12px}
+.mini-btn:hover{color:var(--text);border-color:#777}
+.source-desc{color:var(--muted);font-size:12px;margin:7px 0 0}
+.folder-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.folder-bar select,.folder-search{background:var(--panel2);border:1px solid var(--line);border-radius:5px;color:var(--text);font:inherit;font-size:13px;padding:7px 8px;min-height:36px}
+.folder-bar select{flex:1 1 155px}
+.folder-search{width:100%;margin-top:10px}
+.folder-files{margin-top:8px;max-height:310px;overflow-y:auto;border:1px solid #303030;border-radius:5px;background:#0a0a0a}
+.folder-file{display:flex;align-items:center;gap:6px;padding:7px 9px;border-bottom:1px solid #242424;font-size:12px;min-height:45px}
+.folder-file:last-child{border-bottom:0}
+.folder-file input[type=checkbox],.single-check{accent-color:var(--accent);width:16px;height:16px;flex:none}
+.file-path{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.5}
+.folder-file .factor-label{font-size:11px}
+.folder-file input:disabled+span{opacity:.9}
+.folder-file:has(input[type=checkbox]:not(:checked)){opacity:.6}
+.folder-footer{color:var(--muted);font-size:11px;margin:6px 0 0;line-height:1.6}
+.queue-details{margin-top:14px;border:1px solid var(--line);border-radius:6px;padding:10px;background:#101010}
+.queue-details summary{cursor:pointer;font-size:13px;font-weight:600}
+.queue-preview{font-size:12px;color:var(--muted);padding-left:28px;max-height:190px;overflow:auto;overflow-wrap:anywhere}
+.queue-preview li{padding:2px 0}
+.note-warning{color:var(--warn)!important}
+@media(max-width:420px){.factor{width:60px}.folder-file{flex-wrap:wrap}.folder-file .file-path{flex-basis:calc(100% - 25px)}}
+
+/* ---------- 選択中メディアのプレビュー ---------- */
+.preview-thumb{width:54px;height:48px;flex:0 0 54px;border:1px solid #414141;border-radius:5px;background:#222;cursor:pointer;padding:2px;display:flex;align-items:center;justify-content:center;color:#eee;overflow:hidden}
+.preview-thumb img{width:100%;height:100%;object-fit:cover;border-radius:3px}
+.preview-thumb.video-thumb{color:var(--accent);font-size:22px}
+.preview-thumb:focus-visible{outline:2px solid var(--accent)}
+.preview-modal{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:18px}
+.preview-dialog{width:min(96vw,950px);max-height:94vh;display:flex;flex-direction:column;gap:10px;min-height:0;background:#141414;border:1px solid #555;border-radius:9px;padding:12px}
+.preview-header{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.preview-name{font-size:14px;overflow-wrap:anywhere;min-width:0}
+.preview-canvas{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#050505;border-radius:5px;overflow:hidden}
+.preview-canvas img,.preview-canvas video{max-width:100%;max-height:75vh;width:auto;height:auto;object-fit:contain}
+.preview-hint{font-size:12px;color:var(--muted);margin:0}
+@media(max-width:420px){.preview-thumb{width:46px;height:42px;flex-basis:46px}}
+
+/* ---------- Googleドライブ ---------- */
+.drive-box{margin-top:12px;border:1px solid var(--line);border-radius:7px;background:#101010;padding:12px}
+.drive-box .hint{overflow-wrap:anywhere}
+.drive-setup{margin-top:10px;font-size:13px}
+.drive-setup summary{cursor:pointer;color:var(--muted)}
+.drive-setup ol{padding-left:20px;color:var(--muted);font-size:12px;line-height:1.7;margin:8px 0}
+.drive-setup code{color:var(--text);user-select:all}
+.drive-setup a{color:var(--accent)}
+.drive-input{width:100%;background:var(--panel2);border:1px solid #525252;border-radius:5px;color:var(--text);font:inherit;font-size:13px;padding:8px;min-height:40px}
+.drive-input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.drive-dialog{width:min(96vw,640px);height:min(86vh,760px)}
+.drive-crumbs{font-size:12px;color:var(--muted);line-height:2.6;max-height:96px;overflow-y:auto}
+.drive-crumbs .mini-btn:disabled{color:var(--text);cursor:default}
+.mini-btn.on{border-color:var(--accent);color:var(--accent)}
+.drive-items{flex:1;min-height:0;overflow-y:auto;border:1px solid #303030;border-radius:5px;background:#0a0a0a}
+.drive-folder{flex:1;min-width:0;text-align:left;background:none;border:0;padding:8px 2px;cursor:pointer;overflow-wrap:anywhere}
+.drive-folder:hover{color:var(--accent)}
+.folder-file:has(.drive-file input:not(:checked)){opacity:1}
+.drive-file{display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer}
+.drive-thumb{width:46px;height:40px;flex:none;display:flex;align-items:center;justify-content:center;background:#222;border-radius:4px;overflow:hidden;color:var(--muted)}
+.drive-thumb img{width:100%;height:100%;object-fit:cover}
+.drive-msg{min-height:18px;margin:0}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.drive-banner{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;background:#2a2005;border:1px solid var(--warn);border-radius:6px;padding:6px 10px;font-size:13px}
+
+/* ---------- 再生画面 ---------- */
+#player{height:100%;display:flex;flex-direction:column;padding:10px;gap:10px}
+#stage{flex:1;min-height:0;display:grid;gap:10px;touch-action:pan-y}
+.tile{display:flex;flex-direction:column;min-width:0;min-height:0;gap:4px}
+.media{flex:1;min-height:0;background:var(--tile);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.media img,.media video{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;display:block}
+.cap{text-align:center;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:14px}
+.cap.err{color:var(--warn)}
+
+#panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;overflow:auto}
+#panel .logo{font-size:22px}
+#props{background:var(--panel2);border-radius:4px;padding:10px;margin:0;font-size:13px;line-height:1.5;white-space:pre}
+.ctrls{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ctrls button{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px 4px;cursor:pointer;font-size:13px;min-height:40px}
+.loop-ctrl{grid-column:1/-1;display:grid;grid-template-columns:1fr 2fr 1fr;gap:6px;align-items:center}
+.loop-ctrl span{text-align:center;font-size:13px}
+.loop-set{display:flex;align-items:center;gap:8px}
+.loop-set .btn{flex:0 0 56px}
+.loop-set .factor{width:84px;min-height:44px;font-size:16px;text-align:center}
+.ctrls button.on{border-color:var(--accent);color:var(--accent)}
+.keys{color:#aaa;font-size:11px;line-height:1.6;margin:0}
+
+/* 下部バー形式（スマホなど） */
+#panel.bar{flex-direction:row;flex-wrap:wrap;align-items:center;padding:8px;gap:8px;overflow:visible}
+#panel.bar .logo,#panel.bar .keys{display:none}
+#panel.bar #props{flex:1 1 140px;font-size:11px;padding:6px 8px;line-height:1.35}
+#panel.bar .ctrls{flex:2 1 260px}
+@media (hover:none){.keys{display:none}}
+</style>
+</head>
+<body>
+
+<!-- 設定画面 -->
+<section id="setup">
+  <div class="setup-inner">
+    <h1 class="logo">HYBRID DASH</h1>
+    <p class="sub">写真と動画をまとめて並べて再生します</p>
+
+    <div class="card">
+      <h2>読み込むファイル</h2>
+      <p class="count"><span id="selCount">0</span><small>種類のファイルが対象</small></p>
+      <p class="hint" id="weightedCount">再生リスト：0件</p>
+      <div class="seg" role="radiogroup" aria-label="読み込む形式" style="margin-bottom:10px">
+        <label><input type="radio" name="filter" value="both" checked><span>両方</span></label>
+        <label><input type="radio" name="filter" value="video"><span>動画のみ</span></label>
+        <label><input type="radio" name="filter" value="image"><span>写真のみ</span></label>
+      </div>
+      <div class="row">
+        <button class="btn" id="addFiles">ファイルを追加</button>
+        <button class="btn" id="addDir">フォルダを追加</button>
+        <button class="btn" id="clearSel">選択をクリア</button>
+      </div>
+      <div class="drive-box">
+        <div class="row">
+          <button class="btn" id="driveOpen" type="button">Googleドライブに接続</button>
+          <button class="btn hidden" id="driveOff" type="button" style="flex:0 0 auto">接続を解除</button>
+        </div>
+        <p class="hint" id="driveStatus" aria-live="polite"></p>
+        <details class="drive-setup" id="driveSetup">
+          <summary>初回設定（クライアントID）</summary>
+          <ol>
+            <li><a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Cloud</a> でプロジェクトを作り、Google Drive API を有効にする</li>
+            <li>「Google Auth Platform」で外部向けに設定し、「対象」のテストユーザーに自分のGmailを追加する</li>
+            <li>「クライアント」で「ウェブ アプリケーション」を作り、「承認済みの JavaScript 生成元」に <code id="driveOrigin"></code> を追加する</li>
+            <li>表示されたクライアントIDを下に貼り付ける（このブラウザにだけ保存されます）</li>
+          </ol>
+          <input class="drive-input" id="driveId" type="text" autocomplete="off" spellcheck="false" placeholder="xxxx.apps.googleusercontent.com" aria-label="GoogleのクライアントID">
+        </details>
+      </div>
+      <p class="hint">読み込み後、各ファイル・フォルダに「×」の追加倍率を指定できます。フォルダでは「全ファイル」か「選んだファイルのみ」を切り替えられます。倍率は再生速度ではなく、再生リストに入る回数です（1〜999）。</p>
+      <p class="hint">画像のサムネイル、または動画の ▶ を押すと大きくプレビューできます。</p>
+      <p class="hint">フォルダ内の個別倍率を空欄にすると、フォルダの倍率を引き継ぎます。スマホではフォルダ追加が使えない場合があります。</p>
+      <div id="sourceList" class="source-list"></div>
+      <details class="queue-details" id="queueDetails">
+        <summary>展開後の再生リストを確認</summary>
+        <ol class="queue-preview" id="queuePreview"></ol>
+        <p class="hint" id="queueMore"></p>
+      </details>
+      <input type="file" id="fileIn" multiple accept="image/*,video/*,.mkv,.avi,.wmv,.flv" class="hidden">
+      <input type="file" id="dirIn" webkitdirectory multiple class="hidden">
+    </div>
+
+    <div class="card">
+      <h2>再生モード</h2>
+      <div class="seg" role="radiogroup" aria-label="再生モード">
+        <label><input type="radio" name="quality" value="light"><span>軽量</span></label>
+        <label><input type="radio" name="quality" value="high" checked><span>高画質</span></label>
+      </div>
+      <p class="hint">軽量モードは写真を縮小して読み込むので、スマホで重いときに使ってください。</p>
+    </div>
+
+    <div class="card">
+      <h2>同時に表示する枚数</h2>
+      <div class="seg" role="radiogroup" aria-label="表示枚数">
+        <label><input type="radio" name="batch" value="auto" checked><span>自動</span></label>
+        <label><input type="radio" name="batch" value="1"><span>1</span></label>
+        <label><input type="radio" name="batch" value="2"><span>2</span></label>
+        <label><input type="radio" name="batch" value="3"><span>3</span></label>
+        <label><input type="radio" name="batch" value="5"><span>5</span></label>
+      </div>
+      <p class="hint">自動：PCは5枚、タブレットは3枚、スマホは2枚になります。</p>
+    </div>
+
+    <div class="card">
+      <h2>動画のループ回数</h2>
+      <div class="loop-set">
+        <button class="btn" id="setLoopDown" type="button" aria-label="ループ回数を減らす">−</button>
+        <input type="number" class="factor" id="loopIn" inputmode="numeric" min="1" max="999" step="1" value="10" aria-label="動画のループ回数">
+        <button class="btn" id="setLoopUp" type="button" aria-label="ループ回数を増やす">＋</button>
+        <span>回</span>
+      </div>
+      <p class="hint">表示中の動画がすべてこの回数だけ再生されると次へ進みます（1〜999）。再生中にも変更できます。</p>
+    </div>
+
+    <button class="btn primary" id="startBtn" disabled style="width:100%;font-size:17px;padding:14px">再生開始</button>
+  </div>
+</section>
+
+<!-- 選択中のファイルの画像・動画プレビュー -->
+<div id="previewModal" class="preview-modal hidden" role="dialog" aria-modal="true" aria-label="ファイルのプレビュー">
+  <div class="preview-dialog">
+    <div class="preview-header"><strong class="preview-name" id="previewName"></strong><button class="mini-btn" id="closePreview" type="button">閉じる ✕</button></div>
+    <div class="preview-canvas" id="previewCanvas"></div>
+    <p class="preview-hint">画像は拡大表示、動画は操作して確認できます。背景を押すか Esc キーでも閉じられます。</p>
+  </div>
+</div>
+
+<!-- Googleドライブの選択画面 -->
+<div id="driveModal" class="preview-modal hidden" role="dialog" aria-modal="true" aria-label="Googleドライブから選ぶ">
+  <div class="preview-dialog drive-dialog">
+    <div class="preview-header"><strong>Googleドライブから選ぶ</strong><button class="mini-btn" id="driveClose" type="button">閉じる ✕</button></div>
+    <div class="row">
+      <button class="mini-btn" id="driveMine" type="button">マイドライブ</button>
+      <button class="mini-btn" id="driveShared" type="button">共有アイテム</button>
+    </div>
+    <div class="drive-crumbs" id="driveCrumbs"></div>
+    <div class="drive-items" id="driveItems"></div>
+    <p class="hint drive-msg" id="driveMsg" aria-live="polite"></p>
+    <div class="row">
+      <button class="btn" id="driveAddHere" type="button">開いているフォルダごと追加</button>
+      <button class="btn primary" id="driveAddPicked" type="button" disabled>選んだファイルを追加（0）</button>
+    </div>
+    <p class="preview-hint">フォルダごと追加すると、サブフォルダの中身も入ります。</p>
+  </div>
+</div>
+
+<!-- 再生画面 -->
+<section id="player" class="hidden">
+  <div id="driveBanner" class="drive-banner hidden" role="status"><span id="driveReloginText"></span><button class="mini-btn" id="driveRelogin" type="button">再接続</button></div>
+  <div id="stage"></div>
+  <div id="panel">
+    <h2 class="logo">HYBRID DASH</h2>
+    <pre id="props" class="mono"></pre>
+    <div class="ctrls">
+      <button id="bPrev" aria-label="前へ">◀ 前</button>
+      <button id="bNext" aria-label="次へ">次 ▶</button>
+      <button id="bSlow" aria-label="速度を下げる">遅く</button>
+      <button id="bFast" aria-label="速度を上げる">速く</button>
+      <button id="bLock">固定</button>
+      <button id="bShuffle">シャッフル</button>
+      <button id="bFull">全画面</button>
+      <button id="bExit">終了</button>
+      <div class="loop-ctrl" role="group" aria-label="動画のループ回数">
+        <button id="bLoopDown" aria-label="ループ回数を減らす">−</button>
+        <span id="loopText" aria-live="polite">ループ 10回</span>
+        <button id="bLoopUp" aria-label="ループ回数を増やす">＋</button>
+      </div>
+    </div>
+    <p class="keys"><b>キー操作</b><br>↑/↓：速度　←/→：前後へ<br>Space：固定　R：シャッフル　Esc：終了</p>
+  </div>
+</section>
+
+<script>
+(() => {
+  const V_EXT = ['mp4','avi','mov','mkv','wmv','flv','webm','m4v'];
+  const I_EXT = ['jpg','jpeg','png','bmp','webp','gif'];
+  const ext = f => (f.name.split('.').pop() || '').toLowerCase();
+  const isImg = f => I_EXT.includes(ext(f)) || (f.type || '').startsWith('image/');
+  const isVid = f => !isImg(f) && (V_EXT.includes(ext(f)) || (f.type || '').startsWith('video/'));
+  const $ = id => document.getElementById(id);
+  const radio = name => document.querySelector(`input[name="${name}"]:checked`).value;
+
+  /* ---------- ファイル / フォルダ別の倍率設定 ---------- */
+  const MAX_MULT = 999;
+  const MAX_QUEUE = 100000; // 大量の複製によるブラウザのフリーズを防ぐ
+  const selected = new Map(); // 単体ファイル: key -> {file, included, multiplier}
+  const folders = [];       // フォルダ: {id, name, mode, multiplier, files}
+  let nextFolderId = 0;
+  let previewObjectURL = null;
+  const thumbnailURLs = new Map();
+  function thumbButton(file, name) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'preview-thumb' + (isVid(file) ? ' video-thumb' : '');
+    b.title = name + ' をプレビュー';
+    b.setAttribute('aria-label', name + ' をプレビュー');
+    if (isDrive(file)) {
+      const t = driveThumb(file);
+      t.style.cssText = 'width:100%;height:100%;background:none;color:inherit';
+      b.appendChild(t);
+    } else if (isImg(file)) {
+      let url = thumbnailURLs.get(file);
+      if (!url) { url = URL.createObjectURL(file); thumbnailURLs.set(file, url); }
+      const img = document.createElement('img');
+      img.src = url; img.alt = ''; img.loading = 'lazy';
+      b.appendChild(img);
+    } else {
+      b.textContent = '▶';
+    }
+    b.addEventListener('click', () => openPreview(file, name));
+    return b;
+  }
+  let previewSeq = 0, previewAbort = null;
+  function closePreview() {
+    previewSeq++;
+    if (previewAbort) { previewAbort.abort(); previewAbort = null; }
+    const canvas = $('previewCanvas');
+    const v = canvas.querySelector('video');
+    if (v) { v.pause(); v.removeAttribute('src'); v.load(); }
+    canvas.replaceChildren();
+    if (previewObjectURL) { URL.revokeObjectURL(previewObjectURL); previewObjectURL = null; }
+    $('previewModal').classList.add('hidden');
+  }
+  async function openPreview(file, name) {
+    closePreview();
+    const seq = previewSeq;
+    previewAbort = new AbortController();
+    $('previewName').textContent = name;
+    $('previewCanvas').textContent = '読み込み中…';
+    $('previewModal').classList.remove('hidden');
+    $('closePreview').focus();
+    let url;
+    try { url = await mediaURL(file, false, previewAbort.signal); }
+    catch (e) {
+      if (seq === previewSeq) $('previewCanvas').textContent = e instanceof AuthError ? '接続が切れています。「Googleドライブに接続」を押してください。' : e.message;
+      return;
+    }
+    if (seq !== previewSeq) { URL.revokeObjectURL(url); return; }
+    const media = document.createElement(isImg(file) ? 'img' : 'video');
+    previewObjectURL = url;
+    if (isVid(file)) { media.controls = true; media.playsInline = true; media.preload = 'metadata'; }
+    else media.alt = name;
+    media.onerror = () => { if (seq === previewSeq) $('previewCanvas').textContent = '表示できない形式か、読み込みに失敗しました。'; };
+    media.src = previewObjectURL;
+    $('previewCanvas').replaceChildren(media);
+  }
+  $('closePreview').addEventListener('click', closePreview);
+  $('previewModal').addEventListener('click', e => { if (e.target === $('previewModal')) closePreview(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !$('previewModal').classList.contains('hidden')) {
+      closePreview(); e.stopImmediatePropagation(); e.preventDefault();
+    }
+  }, true);
+  function clearThumbnails() {
+    thumbnailURLs.forEach(url => URL.revokeObjectURL(url));
+    thumbnailURLs.clear();
+  }
+
+
+  const validMedia = f => {
+    const filter = radio('filter');
+    return (isImg(f) || isVid(f)) &&
+      (filter === 'both' || (filter === 'image' ? isImg(f) : isVid(f)));
+  };
+  const fileIdentity = f => [f.drive ? 'drive:' + f.id : f.name, f.size, f.lastModified].join('|');
+  const nameSort = (a, b) => a.localeCompare(b, 'ja', { numeric: true });
+
+  function addFiles(list) {
+    for (const f of list) {
+      if (!validMedia(f)) continue;
+      const key = fileIdentity(f);
+      // 同じ単体ファイルを再度追加しても設定を維持する
+      if (!selected.has(key)) selected.set(key, { key, file: f, included: true, multiplier: 1 });
+    }
+    renderSel();
+  }
+
+  function addDirectory(list) {
+    const files = [...list].filter(validMedia);
+    if (!files.length) { renderSel(); return; }
+    const root = (files[0].webkitRelativePath || '').split('/')[0] || `フォルダ${nextFolderId + 1}`;
+    const entries = files.map(f => ({
+      file: f,
+      path: (f.webkitRelativePath || f.name).split('/').slice(1).join('/') || f.name,
+      chosen: false,
+      override: null
+    })).sort((a, b) => nameSort(a.path, b.path));
+    // 同じフォルダを二度読み込んだときは倍率設定を二重に増やさない
+    const fingerprint = root + '|' + entries.map(e => `${e.path}:${fileIdentity(e.file)}`).join('\n');
+    if (!folders.some(group => group.fingerprint === fingerprint)) {
+      folders.push({ id: ++nextFolderId, name: root, fingerprint, mode: 'all', multiplier: 1, files: entries, query: '' });
+    }
+    renderSel();
+  }
+
+  function activeEntries() {
+    const entries = [];
+    for (const entry of selected.values()) {
+      if (entry.included) entries.push({ file: entry.file, path: entry.file.name, copies: entry.multiplier });
+    }
+    for (const folder of folders) {
+      for (const entry of folder.files) {
+        if (folder.mode === 'all' || entry.chosen) {
+          entries.push({
+            file: entry.file,
+            path: folder.name + '/' + entry.path,
+            copies: entry.override ?? folder.multiplier
+          });
+        }
+      }
+    }
+    return entries.sort((a, b) => nameSort(a.path, b.path));
+  }
+
+  function queueStats(entries) {
+    return { unique: entries.length, total: entries.reduce((n, e) => n + e.copies, 0) };
+  }
+
+  // ファイルのバイナリを複製するのではなく、再生リストに同じ File を参照で追加
+  function buildPlaybackList(entries) {
+    const queue = [];
+    for (const e of entries) for (let i = 0; i < e.copies; i++) queue.push(e.file);
+    return queue;
+  }
+
+  function multiplierInput(value, onValue, allowInherit = false) {
+    const input = document.createElement('input');
+    input.type = 'number'; input.inputMode = 'numeric';
+    input.min = '1'; input.max = String(MAX_MULT); input.step = '1';
+    input.className = 'factor' + (allowInherit ? ' factor-override' : '');
+    input.value = value == null ? '' : String(value);
+    let lastValid = input.value;
+    if (allowInherit) input.placeholder = '継承';
+    input.setAttribute('aria-label', allowInherit ? 'ファイル固有の追加倍率（空欄ならフォルダ設定）' : '追加倍率');
+    const commit = () => {
+      if (allowInherit && input.value.trim() === '') {
+        lastValid = '';
+        onValue(null); updateQueueInfo(); return;
+      }
+      const n = Number(input.value);
+      if (Number.isInteger(n) && n >= 1 && n <= MAX_MULT) {
+        lastValid = input.value;
+        onValue(n); updateQueueInfo();
+      }
+    };
+    input.addEventListener('input', commit);
+    input.addEventListener('change', () => {
+      commit();
+      // 範囲外・小数のまま確定しないように戻す
+      const valueNow = Number(input.value);
+      if (allowInherit && !input.value.trim()) return;
+      if (!Number.isInteger(valueNow) || valueNow < 1 || valueNow > MAX_MULT) {
+        input.value = lastValid;
+      }
+    });
+    return input;
+  }
+
+  function makeFactor(initialValue, onValue, inherit = false) {
+    const label = document.createElement('label');
+    label.className = 'factor-label';
+    label.append('× ');
+    label.appendChild(multiplierInput(initialValue, onValue, inherit));
+    return label;
+  }
+
+  function smallButton(label, callback) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'mini-btn'; b.textContent = label;
+    b.addEventListener('click', callback);
+    return b;
+  }
+
+  function renderFolderFiles(folder, host, footer) {
+    const query = folder.query.trim().toLocaleLowerCase();
+    const matching = query ? folder.files.filter(e => e.path.toLocaleLowerCase().includes(query)) : folder.files;
+    const SHOW = 200;
+    host.replaceChildren();
+    for (const entry of matching.slice(0, SHOW)) {
+      const row = document.createElement('div'); row.className = 'folder-file';
+      const checkbox = document.createElement('input'); checkbox.type = 'checkbox';
+      checkbox.checked = folder.mode === 'all' || entry.chosen;
+      checkbox.disabled = folder.mode === 'all';
+      checkbox.setAttribute('aria-label', `${entry.path} を再生対象に含める`);
+      checkbox.addEventListener('change', () => { entry.chosen = checkbox.checked; updateQueueInfo(); });
+      const path = document.createElement('span'); path.className = 'file-path';
+      path.textContent = (isVid(entry.file) ? '🎞 ' : '🖼 ') + entry.path;
+      path.title = entry.path;
+      const factor = makeFactor(entry.override, v => { entry.override = v; }, true);
+      factor.title = '空欄：フォルダの倍率を使用。入力あり：このファイルの倍率で上書き';
+      row.append(checkbox, thumbButton(entry.file, entry.path), path, factor);
+      host.appendChild(row);
+    }
+    footer.textContent = `${matching.length}件ヒット / 全${folder.files.length}件` +
+      (matching.length > SHOW ? `（先頭${SHOW}件を表示。検索で絞り込めます）` : '') +
+      '｜個別の「×」が空欄のときはフォルダ倍率を適用';
+  }
+
+  function renderSel() {
+    const host = $('sourceList');
+    host.replaceChildren();
+    for (const entry of [...selected.values()].sort((a, b) => nameSort(a.file.name, b.file.name))) {
+      const card = document.createElement('div'); card.className = 'source-card';
+      const head = document.createElement('div'); head.className = 'source-head';
+      const fileTitle = document.createElement('label'); fileTitle.className = 'source-title';
+      const check = document.createElement('input'); check.type = 'checkbox';
+      check.className = 'single-check'; check.checked = entry.included;
+      check.addEventListener('change', () => { entry.included = check.checked; updateQueueInfo(); });
+      fileTitle.append(check, ' ', isDrive(entry.file) ? '☁ ' : '', isVid(entry.file) ? '🎞 ' : '🖼 ', entry.file.name);
+      const tools = document.createElement('div'); tools.className = 'source-tools';
+      tools.appendChild(makeFactor(entry.multiplier, v => { entry.multiplier = v; }));
+      tools.appendChild(smallButton('削除', () => { selected.delete(entry.key); renderSel(); }));
+      head.append(thumbButton(entry.file, entry.file.name), fileTitle, tools); card.appendChild(head); host.appendChild(card);
+    }
+    for (const folder of folders) {
+      const card = document.createElement('div'); card.className = 'source-card';
+      const head = document.createElement('div'); head.className = 'source-head';
+      const title = document.createElement('div'); title.className = 'source-title';
+      title.textContent = `${isDrive(folder.files[0].file) ? '☁' : '📁'} ${folder.name}（${folder.files.length}ファイル）`;
+      const tools = document.createElement('div'); tools.className = 'source-tools';
+      tools.appendChild(makeFactor(folder.multiplier, v => { folder.multiplier = v; }));
+      tools.appendChild(smallButton('削除', () => { folders.splice(folders.indexOf(folder), 1); renderSel(); }));
+      head.append(title, tools); card.appendChild(head);
+
+      const bar = document.createElement('div'); bar.className = 'folder-bar';
+      const mode = document.createElement('select');
+      mode.setAttribute('aria-label', folder.name + ' の再生対象');
+      mode.innerHTML = '<option value="all">フォルダ内の全ファイル</option><option value="selected">チェックしたファイルのみ</option>';
+      mode.value = folder.mode;
+      mode.addEventListener('change', () => { folder.mode = mode.value; renderSel(); });
+      bar.appendChild(mode);
+      if (folder.mode === 'selected') {
+        bar.append(
+          smallButton('表示中を選択', () => {
+            const q = folder.query.trim().toLocaleLowerCase();
+            folder.files.filter(e => !q || e.path.toLocaleLowerCase().includes(q)).forEach(e => { e.chosen = true; });
+            renderSel();
+          }),
+          smallButton('表示中を解除', () => {
+            const q = folder.query.trim().toLocaleLowerCase();
+            folder.files.filter(e => !q || e.path.toLocaleLowerCase().includes(q)).forEach(e => { e.chosen = false; });
+            renderSel();
+          })
+        );
+      }
+      card.appendChild(bar);
+      if (folder.mode === 'selected') {
+        const hint = document.createElement('p'); hint.className = 'source-desc';
+        hint.textContent = '再生したいファイルにチェックを入れてください。最初は未選択です。';
+        card.appendChild(hint);
+      }
+      if (folder.files.length > 12) {
+        const search = document.createElement('input'); search.type = 'search';
+        search.className = 'folder-search'; search.placeholder = 'フォルダ内のファイルを検索';
+        search.value = folder.query;
+        search.setAttribute('aria-label', folder.name + ' 内のファイルを検索');
+        card.appendChild(search);
+        const filesHost = document.createElement('div'); filesHost.className = 'folder-files';
+        const footer = document.createElement('p'); footer.className = 'folder-footer';
+        card.append(filesHost, footer);
+        renderFolderFiles(folder, filesHost, footer);
+        search.addEventListener('input', () => {
+          folder.query = search.value;
+          renderFolderFiles(folder, filesHost, footer);
+        });
+      } else {
+        const filesHost = document.createElement('div'); filesHost.className = 'folder-files';
+        const footer = document.createElement('p'); footer.className = 'folder-footer';
+        card.append(filesHost, footer);
+        renderFolderFiles(folder, filesHost, footer);
+      }
+      host.appendChild(card);
+    }
+    updateQueueInfo();
+  }
+
+  function updateQueueInfo() {
+    const entries = activeEntries();
+    const {unique, total} = queueStats(entries);
+    $('selCount').textContent = unique.toLocaleString('ja-JP');
+    $('weightedCount').textContent = `倍率反映後の再生リスト：${total.toLocaleString('ja-JP')}件` +
+      (total > MAX_QUEUE ? `（上限${MAX_QUEUE.toLocaleString('ja-JP')}件を超過。倍率を減らしてください）` : '');
+    $('weightedCount').classList.toggle('note-warning', total > MAX_QUEUE);
+    $('startBtn').disabled = total === 0 || total > MAX_QUEUE;
+    const preview = $('queuePreview'); preview.replaceChildren();
+    let shown = 0;
+    for (const e of entries) {
+      for (let i = 0; i < e.copies && shown < 80; i++) {
+        const li = document.createElement('li');
+        li.textContent = e.path + (e.copies > 1 ? `（${i + 1}/${e.copies}）` : '');
+        preview.appendChild(li); shown++;
+      }
+      if (shown >= 80) break;
+    }
+    $('queueMore').textContent = total > shown ? `ほか${(total - shown).toLocaleString('ja-JP')}件（プレビューは先頭80件まで）` : '';
+  }
+
+  $('addFiles').onclick = () => $('fileIn').click();
+  $('addDir').onclick = () => $('dirIn').click();
+  $('clearSel').onclick = () => {
+    closePreview(); clearThumbnails();
+    selected.clear(); folders.length = 0; renderSel();
+  };
+  $('fileIn').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+  $('dirIn').onchange = e => { addDirectory(e.target.files); e.target.value = ''; };
+  $('startBtn').onclick = startPlayer;
+
+  /* ---------- Googleドライブ連携 ---------- */
+  // ここにクライアントIDを書いておくと、画面での入力を省略できます
+  const DRIVE_CLIENT_ID = '';
+  const DRIVE_API = 'https://www.googleapis.com/drive/v3/files';
+  const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.readonly';
+  const DRIVE_FOLDER = 'application/vnd.google-apps.folder';
+  const DRIVE_SHORTCUT = 'application/vnd.google-apps.shortcut';
+  const DRIVE_FIELDS = 'id,name,mimeType,size,modifiedTime,thumbnailLink,shortcutDetails(targetId,targetMimeType)';
+  const ID_KEY = 'hybridDash.driveClientId';
+
+  const D = {
+    token: null, expires: 0, tokenClient: null, clientIdUsed: '', onToken: null, gis: null,
+    path: [], items: [], picked: new Map(), listSeq: 0, scan: null, loginError: ''
+  };
+  const isDrive = f => f.drive === true;
+  const driveReady = () => !!D.token && Date.now() < D.expires;
+  class AuthError extends Error {}
+
+  const store = {
+    get() { try { return localStorage.getItem(ID_KEY) || ''; } catch (e) { return ''; } },
+    set(v) { try { v ? localStorage.setItem(ID_KEY, v) : localStorage.removeItem(ID_KEY); } catch (e) {} }
+  };
+  const clientId = () => DRIVE_CLIENT_ID || $('driveId').value.trim();
+
+  function driveMsg(text, warn) {
+    $('driveStatus').textContent = text;
+    $('driveStatus').classList.toggle('note-warning', !!warn);
+  }
+
+  function loadGis() {
+    if (!D.gis) {
+      D.gis = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://accounts.google.com/gsi/client';
+        s.async = true;
+        s.onload = resolve;
+        s.onerror = () => { D.gis = null; s.remove(); reject(new Error('Googleのログイン機能を読み込めませんでした。通信環境を確認してください。')); };
+        document.head.appendChild(s);
+      });
+    }
+    return D.gis;
+  }
+
+  // ログイン用ポップアップを開く（クリック操作の中で呼ぶこと）
+  async function driveLogin() {
+    if (!/^https?:$/.test(location.protocol)) throw new Error('HTMLを直接開いた状態では使えません。start.bat から開くか、httpsのサイトに置いてください。');
+    const id = clientId();
+    if (!/\.apps\.googleusercontent\.com$/.test(id)) {
+      $('driveSetup').open = true;
+      throw new Error('先に「初回設定」でクライアントIDを入力してください。');
+    }
+    await loadGis();
+    if (!D.tokenClient || D.clientIdUsed !== id) {
+      D.clientIdUsed = id;
+      const settle = (err, res) => { const cb = D.onToken; D.onToken = null; if (cb) cb(err, res); };
+      D.tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: id,
+        scope: DRIVE_SCOPE,
+        callback: r => r.error ? settle(new Error('ログインできませんでした：' + r.error)) : settle(null, r),
+        error_callback: e => settle(new Error(
+          e.type === 'popup_failed_to_open' ? 'ログイン画面を開けませんでした。ポップアップを許可してください。' : 'ログインがキャンセルされました。'))
+      });
+    }
+    const res = await new Promise((resolve, reject) => {
+      if (D.onToken) D.onToken(new Error('ログインをやり直しています。'));
+      D.onToken = (err, r) => err ? reject(err) : resolve(r);
+      D.tokenClient.requestAccessToken({ prompt: '' });
+    });
+    if (!google.accounts.oauth2.hasGrantedAllScopes(res, DRIVE_SCOPE)) {
+      throw new Error('ドライブの閲覧が許可されていません。ログイン時にチェックを入れて許可してください。');
+    }
+    D.token = res.access_token;
+    D.expires = Date.now() + (Number(res.expires_in) - 30) * 1000;
+    updateDriveUI();
+  }
+
+  function dropToken(token) {
+    if (!token || token === D.token) { D.token = null; D.expires = 0; }
+    updateDriveUI();
+  }
+
+  function updateDriveUI() {
+    const on = driveReady();
+    $('driveOpen').textContent = on ? 'ドライブから選ぶ' : 'Googleドライブに接続';
+    $('driveOff').classList.toggle('hidden', !on);
+    if (on) driveMsg('接続中（閲覧のみ。ファイルの変更や削除は行いません）');
+    else if ($('driveStatus').textContent.startsWith('接続中')) driveMsg('');
+  }
+
+  // 認証付きで取得。混雑エラーは少し待って再試行する
+  async function driveFetch(url, signal) {
+    for (let attempt = 0; ; attempt++) {
+      if (!driveReady()) throw new AuthError('Googleドライブの接続が切れています。');
+      const token = D.token;
+      const res = await fetch(url, { headers: { Authorization: 'Bearer ' + token }, signal });
+      if (res.ok) return res;
+      if (res.status === 401) { dropToken(token); throw new AuthError('Googleドライブの接続が切れています。'); }
+      let reason = '';
+      try { reason = (await res.json()).error.errors[0].reason; } catch (e) {}
+      const retry = res.status === 429 || res.status >= 500 || /rateLimitExceeded/i.test(reason);
+      if (!retry || attempt >= 3) {
+        throw new Error(reason === 'accessNotConfigured'
+          ? 'Google Cloud で「Google Drive API」が有効になっていません。'
+          : `Googleドライブのエラー（${res.status}${reason ? ' ' + reason : ''}）`);
+      }
+      await new Promise(r => setTimeout(r, 500 * 2 ** attempt + Math.random() * 300));
+      if (signal && signal.aborted) throw new DOMException('aborted', 'AbortError');
+    }
+  }
+
+  // ショートカットは参照先の情報に置き換える（参照先が見えないものは除外）
+  async function resolveShortcut(item, signal) {
+    if (item.mimeType !== DRIVE_SHORTCUT) return item;
+    const t = item.shortcutDetails;
+    if (!t) return null;
+    if (t.targetMimeType === DRIVE_FOLDER) return { ...item, id: t.targetId, mimeType: DRIVE_FOLDER };
+    try {
+      const r = await driveFetch(`${DRIVE_API}/${t.targetId}?supportsAllDrives=true&fields=${encodeURIComponent(DRIVE_FIELDS)}`, signal);
+      return await r.json();
+    } catch (e) {
+      if (e instanceof AuthError || e.name === 'AbortError') throw e;
+      return null;
+    }
+  }
+
+  async function driveList(folderId, signal) {
+    const where = folderId === 'shared' ? 'sharedWithMe = true' : `'${folderId}' in parents`;
+    const out = [];
+    let pageToken = '';
+    do {
+      const p = new URLSearchParams({
+        q: `${where} and trashed = false`, pageSize: '1000', orderBy: 'folder,name_natural',
+        fields: `nextPageToken,files(${DRIVE_FIELDS})`,
+        supportsAllDrives: 'true', includeItemsFromAllDrives: 'true'
+      });
+      if (pageToken) p.set('pageToken', pageToken);
+      const data = await (await driveFetch(`${DRIVE_API}?${p}`, signal)).json();
+      for (const f of data.files) {
+        const r = await resolveShortcut(f, signal);
+        if (r) out.push(r);
+      }
+      pageToken = data.nextPageToken || '';
+    } while (pageToken);
+    return out;
+  }
+
+  const safeName = n => n.replace(/\//g, '／'); // パス区切りと混同しないようにする
+
+  // ドライブ上のファイルを、ローカルの File と同じように扱える形にする
+  function driveFile(item, dir) {
+    const name = safeName(item.name);
+    return {
+      drive: true, id: item.id, name, type: item.mimeType, size: Number(item.size) || 0,
+      lastModified: Date.parse(item.modifiedTime) || 0, thumb: item.thumbnailLink || '',
+      webkitRelativePath: dir ? `${dir}/${name}` : ''
+    };
+  }
+
+  async function scanFolder(folder, signal, onProgress) {
+    const found = [], seen = new Set([folder.id]);
+    let level = [{ id: folder.id, dir: safeName(folder.name) }];
+    while (level.length) {
+      const next = [];
+      for (let i = 0; i < level.length; i += 4) {
+        await Promise.all(level.slice(i, i + 4).map(async d => {
+          for (const it of await driveList(d.id, signal)) {
+            if (it.mimeType === DRIVE_FOLDER) {
+              if (!seen.has(it.id)) { seen.add(it.id); next.push({ id: it.id, dir: `${d.dir}/${safeName(it.name)}` }); }
+            } else {
+              const f = driveFile(it, d.dir);
+              if (validMedia(f)) found.push(f);
+            }
+          }
+          onProgress(found.length);
+        }));
+      }
+      level = next;
+    }
+    return found;
+  }
+
+  /* 選択画面 */
+  function browserMsg(text, warn) {
+    $('driveMsg').textContent = text;
+    $('driveMsg').classList.toggle('note-warning', !!warn);
+  }
+
+  async function openFolder(path) {
+    if (D.scan) return;
+    const seq = ++D.listSeq;
+    D.path = path;
+    D.items = [];
+    renderBrowser();
+    browserMsg('読み込み中…');
+    try {
+      const items = await driveList(path[path.length - 1].id);
+      if (seq !== D.listSeq) return;
+      D.items = items;
+      renderBrowser();
+      browserMsg(D.items.some(it => it.mimeType === DRIVE_FOLDER || validMedia(driveFile(it))) ? '' : '写真・動画・フォルダがありません。');
+    } catch (e) {
+      if (seq === D.listSeq) browserMsg(e instanceof AuthError ? '接続が切れました。閉じて接続し直してください。' : e.message, true);
+    }
+  }
+
+  function renderBrowser() {
+    const crumbs = $('driveCrumbs');
+    crumbs.replaceChildren();
+    D.path.forEach((p, i) => {
+      if (i) crumbs.append(' › ');
+      const b = smallButton(p.name, () => openFolder(D.path.slice(0, i + 1)));
+      b.disabled = i === D.path.length - 1;
+      crumbs.appendChild(b);
+    });
+    const root = D.path[0].id;
+    $('driveMine').classList.toggle('on', root === 'root');
+    $('driveShared').classList.toggle('on', root === 'shared');
+
+    const host = $('driveItems');
+    host.replaceChildren();
+    for (const it of D.items) {
+      const row = document.createElement('div'); row.className = 'folder-file';
+      if (it.mimeType === DRIVE_FOLDER) {
+        const open = document.createElement('button');
+        open.type = 'button'; open.className = 'drive-folder'; open.textContent = '📁 ' + it.name;
+        open.addEventListener('click', () => openFolder([...D.path, { id: it.id, name: it.name }]));
+        row.append(open, smallButton('フォルダごと追加', () => addDriveFolder({ id: it.id, name: it.name })));
+      } else {
+        const f = driveFile(it);
+        if (!validMedia(f)) continue;
+        const label = document.createElement('label'); label.className = 'drive-file';
+        const c = document.createElement('input'); c.type = 'checkbox'; c.checked = D.picked.has(f.id);
+        c.addEventListener('change', () => { c.checked ? D.picked.set(f.id, f) : D.picked.delete(f.id); updatePicked(); });
+        const n = document.createElement('span'); n.className = 'file-path'; n.textContent = (isVid(f) ? '🎞 ' : '🖼 ') + f.name;
+        label.append(c, driveThumb(f), n);
+        row.appendChild(label);
+      }
+      host.appendChild(row);
+    }
+    updatePicked();
+  }
+
+  function updatePicked() {
+    $('driveAddPicked').textContent = `選んだファイルを追加（${D.picked.size}）`;
+    $('driveAddPicked').disabled = !D.picked.size || !!D.scan;
+    // 「共有アイテム」の一覧そのものはフォルダではないので、まとめて追加の対象外
+    $('driveAddHere').disabled = !!D.scan || D.path.length === 0 || D.path[D.path.length - 1].id === 'shared';
+  }
+
+  function driveThumb(f) {
+    const box = document.createElement('span'); box.className = 'drive-thumb';
+    const icon = isVid(f) ? '▶' : '🖼';
+    if (!f.thumb) { box.textContent = icon; return box; }
+    const img = document.createElement('img');
+    img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
+    img.onerror = () => { box.textContent = icon; };
+    img.src = f.thumb;
+    box.appendChild(img);
+    return box;
+  }
+
+  async function addDriveFolder(folder) {
+    if (D.scan) return;
+    const ctl = D.scan = new AbortController();
+    updatePicked();
+    browserMsg(`「${folder.name}」を調べています…`);
+    try {
+      const files = await scanFolder(folder, ctl.signal, n => {
+        if (!ctl.signal.aborted) browserMsg(`「${folder.name}」を調べています…（${n.toLocaleString('ja-JP')}件）`);
+      });
+      if (ctl.signal.aborted) return;
+      if (!files.length) { browserMsg('このフォルダには対象の写真・動画がありません。', true); return; }
+      addDirectory(files);
+      browserMsg(`「${folder.name}」から${files.length.toLocaleString('ja-JP')}件を追加しました。`);
+    } catch (e) {
+      ctl.abort(); // 並行して走っている残りの検索も止める
+      if (e.name !== 'AbortError') browserMsg(e instanceof AuthError ? '接続が切れました。閉じて接続し直してください。' : e.message, true);
+    } finally {
+      if (D.scan === ctl) D.scan = null;
+      updatePicked();
+    }
+  }
+
+  function closeBrowser() {
+    if (D.scan) { D.scan.abort(); D.scan = null; }
+    D.listSeq++;
+    $('driveModal').classList.add('hidden');
+  }
+
+  /* ファイルの中身の取得 */
+  const canStream = () => !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+  const blobCache = new Map(); // id -> {promise, size}。直近の写真だけ保持
+  const CACHE_MAX = 200 * 1024 * 1024;
+
+  function driveBlob(file, signal) {
+    return driveFetch(`${DRIVE_API}/${file.id}?alt=media&supportsAllDrives=true`, signal)
+      .then(r => r.blob()).then(b => file.type ? b.slice(0, b.size, file.type) : b);
+  }
+  function driveImage(file) {
+    let hit = blobCache.get(file.id);
+    if (hit) blobCache.delete(file.id); // 末尾に入れ直して「最近使った」扱いにする
+    else {
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), 60000);
+      hit = { size: file.size, promise: driveBlob(file, ctl.signal).finally(() => clearTimeout(t)) };
+      const mine = hit;
+      hit.promise.catch(() => { if (blobCache.get(file.id) === mine) blobCache.delete(file.id); });
+    }
+    blobCache.set(file.id, hit);
+    let total = 0;
+    blobCache.forEach(h => { total += h.size; });
+    for (const [id, h] of blobCache) {
+      if (total <= CACHE_MAX || id === file.id) break;
+      blobCache.delete(id); total -= h.size;
+    }
+    return hit.promise;
+  }
+
+  // 表示用URLを返す。ローカルは従来どおり、ドライブの動画はストリーミング用URL
+  async function mediaURL(file, light, signal) {
+    if (!isDrive(file)) return light && isImg(file) ? downscale(file) : URL.createObjectURL(file);
+    if (isImg(file)) {
+      const blob = await driveImage(file);
+      return light ? downscale(blob) : URL.createObjectURL(blob);
+    }
+    if (!driveReady()) throw new AuthError('Googleドライブの接続が切れています。');
+    if (canStream()) {
+      const p = new URLSearchParams({ size: file.size, type: file.type });
+      return new URL(`__drive/${file.id}?${p}`, document.baseURI).href;
+    }
+    return URL.createObjectURL(await driveBlob(file, signal)); // 非対応環境では全体を読み込んでから再生
+  }
+
+  function initDrive() {
+    $('driveId').value = store.get();
+    $('driveOrigin').textContent = /^https?:$/.test(location.protocol) ? location.origin : 'http://localhost:8080';
+    if (DRIVE_CLIENT_ID) $('driveSetup').classList.add('hidden');
+    $('driveId').addEventListener('change', () => { store.set($('driveId').value.trim()); if (clientId()) loadGis().catch(() => {}); });
+    updateDriveUI();
+    if (!/^https?:$/.test(location.protocol)) {
+      driveMsg('ドライブ連携を使うには、start.bat から開くか、httpsのサイトに置いてください。', true);
+    } else {
+      if (clientId()) loadGis().catch(() => {}); // 先読みしてポップアップがブロックされるのを防ぐ
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.addEventListener('message', e => {
+          if (e.data.type === 'drive-token') e.ports[0].postMessage(driveReady() ? D.token : null);
+          if (e.data.type === 'drive-error' && e.data.status === 401) dropToken(e.data.token);
+        });
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      }
+    }
+
+    $('driveOpen').onclick = async () => {
+      try {
+        if (!driveReady()) { driveMsg('ログイン画面で許可してください…'); await driveLogin(); }
+        D.picked.clear();
+        $('driveModal').classList.remove('hidden');
+        $('driveClose').focus();
+        openFolder(D.path.length ? D.path : [{ id: 'root', name: 'マイドライブ' }]);
+      } catch (e) { driveMsg(e.message, true); }
+    };
+    $('driveOff').onclick = () => {
+      if (D.token && window.google) google.accounts.oauth2.revoke(D.token, () => {});
+      D.path = []; blobCache.clear();
+      dropToken();
+      driveMsg('接続を解除しました。');
+    };
+    $('driveMine').onclick = () => openFolder([{ id: 'root', name: 'マイドライブ' }]);
+    $('driveShared').onclick = () => openFolder([{ id: 'shared', name: '共有アイテム' }]);
+    $('driveAddHere').onclick = () => addDriveFolder(D.path[D.path.length - 1]);
+    $('driveAddPicked').onclick = () => {
+      const n = D.picked.size;
+      addFiles([...D.picked.values()]);
+      D.picked.clear();
+      renderBrowser();
+      browserMsg(`${n}件を追加しました。`);
+    };
+    $('driveClose').onclick = closeBrowser;
+    $('driveModal').addEventListener('click', e => { if (e.target === $('driveModal')) closeBrowser(); });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !$('driveModal').classList.contains('hidden')) closeBrowser();
+    });
+    $('driveRelogin').onclick = async () => {
+      try {
+        await driveLogin();
+        D.loginError = '';
+        const waiting = S.authWait;
+        S.authWait = false;
+        updateRelogin();
+        if (waiting && S.timer) loadBatch();
+      } catch (e) { D.loginError = e.message; updateRelogin(); }
+    };
+    // 期限（約1時間）が近づいたら、再生中にも再接続ボタンを出す
+    setInterval(updateRelogin, 5000);
+  }
+
+  function updateRelogin() {
+    const soon = S.hasDrive && Date.now() > D.expires - 5 * 60 * 1000;
+    const show = !!S.timer && (S.authWait || soon);
+    if (!show) D.loginError = '';
+    $('driveReloginText').textContent = D.loginError ||
+      (S.authWait ? 'Googleドライブの接続が切れたため、停止しています' : 'Googleドライブの接続がまもなく切れます');
+    $('driveBanner').classList.toggle('hidden', !show);
+  }
+
+  /* ---------- 再生 ---------- */
+  const S = {
+    media: [], light: false, batchPref: 'auto', batch: 5,
+    idx: 0, speed: 1.0, fixed: false, maxLoops: 10, photoDur: 10,
+    loops: [], kinds: [], urls: [], videos: [],
+    batchStart: 0, token: 0, timer: null, layoutKey: '', wakeLock: null,
+    hasDrive: false, authWait: false, pending: 0, abort: null
+  };
+  const stage = $('stage'), panel = $('panel'), player = $('player');
+  let tiles = [];
+
+  function startPlayer() {
+    const entries = activeEntries();
+    const stats = queueStats(entries);
+    if (!stats.total || stats.total > MAX_QUEUE) { updateQueueInfo(); return; }
+    S.media = buildPlaybackList(entries);
+    S.hasDrive = entries.some(e => isDrive(e.file));
+    S.authWait = false;
+    S.light = radio('quality') === 'light';
+    S.batchPref = radio('batch');
+    S.idx = 0; S.speed = 1.0; S.fixed = false;
+    $('setup').classList.add('hidden');
+    player.classList.remove('hidden');
+    S.layoutKey = '';
+    applyLayout(true);
+    S.timer = setInterval(tick, 100);
+    updateRelogin();
+    requestWakeLock();
+  }
+
+  function stopPlayer() {
+    clearInterval(S.timer); S.timer = null;
+    updateRelogin();
+    S.token++;
+    clearSlots();
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (S.wakeLock) { S.wakeLock.release().catch(() => {}); S.wakeLock = null; }
+    player.classList.add('hidden');
+    $('setup').classList.remove('hidden');
+  }
+
+  async function requestWakeLock() {
+    try { if ('wakeLock' in navigator) S.wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && S.timer && !S.wakeLock) requestWakeLock();
+  });
+
+  // 画面サイズから表示枚数とレイアウトを決める
+  function applyLayout(force) {
+    const w = innerWidth, h = innerHeight, portrait = h > w;
+    let b = S.batchPref === 'auto' ? (w < 600 ? (portrait ? 2 : 3) : (w < 900 ? 3 : 5)) : +S.batchPref;
+    let cols;
+    if (b === 1) cols = 1;
+    else if (b === 2) cols = portrait ? 1 : 2;
+    else if (b === 3) cols = portrait ? 1 : 3;
+    else cols = portrait ? 2 : 3;
+    const panelInGrid = b === 5 && w >= 800;
+    const rows = Math.ceil((b + (panelInGrid ? 1 : 0)) / cols);
+    const key = [b, cols, rows, panelInGrid].join(',');
+    if (!force && key === S.layoutKey) return;
+    const batchChanged = b !== S.batch || force;
+    S.layoutKey = key;
+    S.batch = b;
+
+    stage.style.gridTemplateColumns = `repeat(${cols}, minmax(0,1fr))`;
+    stage.style.gridTemplateRows = `repeat(${rows}, minmax(0,1fr))`;
+
+    if (batchChanged) {
+      S.token++;
+      clearSlots();
+      stage.innerHTML = '';
+      tiles = [];
+      for (let i = 0; i < b; i++) {
+        const t = document.createElement('div');
+        t.className = 'tile';
+        t.innerHTML = '<div class="media"></div><div class="cap">-</div>';
+        stage.appendChild(t);
+        tiles.push({ media: t.firstChild, cap: t.lastChild });
+      }
+    }
+    if (panelInGrid) { panel.classList.remove('bar'); stage.appendChild(panel); }
+    else { panel.classList.add('bar'); player.appendChild(panel); }
+    if (batchChanged) loadBatch();
+  }
+  let resizeT;
+  addEventListener('resize', () => {
+    if (!S.timer) return;
+    clearTimeout(resizeT);
+    resizeT = setTimeout(() => applyLayout(false), 200);
+  });
+
+  function clearSlots() {
+    if (S.abort) { S.abort.abort(); S.abort = null; }
+    S.videos.forEach(v => { if (v) { v.pause(); v.removeAttribute('src'); v.load(); } });
+    S.urls.forEach(u => URL.revokeObjectURL(u));
+    S.urls = []; S.videos = [];
+    tiles.forEach(t => { t.media.innerHTML = ''; t.cap.textContent = '-'; t.cap.classList.remove('err'); });
+  }
+
+  function setCap(i, text, err) {
+    const c = tiles[i] && tiles[i].cap;
+    if (!c) return;
+    c.textContent = text;
+    c.classList.toggle('err', !!err);
+  }
+
+  async function downscale(file, max = 800) {
+    try {
+      const bmp = await createImageBitmap(file);
+      const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(bmp.width * s));
+      c.height = Math.max(1, Math.round(bmp.height * s));
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      if (bmp.close) bmp.close();
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+      return URL.createObjectURL(blob);
+    } catch (e) {
+      return URL.createObjectURL(file);
+    }
+  }
+
+  async function loadBatch() {
+    const token = ++S.token;
+    clearSlots();
+    const n = S.media.length;
+    if (!n) return;
+    S.idx = ((S.idx % n) + n) % n;
+    S.batchStart = performance.now();
+    S.authWait = false;
+    S.loops = new Array(S.batch).fill(0);
+    S.kinds = new Array(S.batch).fill(null);
+    S.videos = new Array(S.batch).fill(null);
+    updateProps();
+
+    const count = Math.min(S.batch, n);
+    const files = [];
+    for (let i = 0; i < count; i++) files.push(S.media[(S.idx + i) % n]);
+    files.forEach((f, i) => { S.kinds[i] = isImg(f) ? 'image' : 'video'; });
+    S.pending = count;
+    S.abort = new AbortController();
+    const signal = S.abort.signal;
+    await Promise.all(files.map(async (file, i) => {
+      try { await loadSlot(file, i, token, signal); }
+      catch (e) { if (token === S.token) slotFailed(i, e); }
+      if (token === S.token) S.pending--;
+    }));
+    // ドライブの写真は、次に表示する分を先に取得しておく
+    if (token === S.token && !S.authWait && driveReady()) {
+      for (let i = count; i < Math.min(count * 2, n); i++) {
+        const f = S.media[(S.idx + i) % n];
+        if (isDrive(f) && isImg(f)) driveImage(f).catch(() => {});
+      }
+    }
+  }
+
+  function slotFailed(i, e) {
+    if (S.kinds[i] === 'video') S.loops[i] = Infinity;
+    if (e instanceof AuthError) { S.authWait = true; updateRelogin(); setCap(i, '接続切れ', true); }
+    else {
+      S.kinds[i] = S.kinds[i] === 'image' ? 'failed' : S.kinds[i]; // 写真のカウント表示でエラーを消さない
+      setCap(i, e.name === 'AbortError' ? '読み込みがタイムアウトしました' : e.message, true);
+    }
+  }
+
+  async function loadSlot(file, i, token, signal) {
+    if (isDrive(file)) setCap(i, '読み込み中…');
+    const url = await mediaURL(file, S.light, signal);
+    if (token !== S.token) { URL.revokeObjectURL(url); return; }
+    S.urls.push(url);
+    if (S.kinds[i] === 'image') {
+      setCap(i, 'IMAGE');
+      const img = document.createElement('img');
+      img.alt = file.name;
+      img.decoding = 'async';
+      img.onerror = () => { S.kinds[i] = 'failed'; setCap(i, '表示できない画像です', true); };
+      img.src = url;
+      tiles[i].media.appendChild(img);
+      return;
+    }
+    const v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.autoplay = true;
+    v.preload = S.light ? 'metadata' : 'auto';
+    v.setAttribute('playsinline', '');
+    v.addEventListener('loadedmetadata', () => { v.playbackRate = S.speed; });
+    v.addEventListener('ended', () => {
+      S.loops[i]++;
+      setCap(i, `Loop: ${S.loops[i]}/${S.maxLoops}`);
+      v.currentTime = 0;
+      v.playbackRate = S.speed;
+      v.play().catch(() => {});
+    });
+    v.addEventListener('error', () => {
+      if (token !== S.token) return;
+      if (isDrive(file) && !driveReady()) { slotFailed(i, new AuthError()); return; }
+      S.loops[i] = Infinity; // 再生できない動画は完了扱いにして止まらないようにする
+      setCap(i, isDrive(file) ? `読み込めないか、再生できない形式（.${ext(file)}）` : `再生できない形式（.${ext(file)}）`, true);
+    });
+    v.src = url;
+    tiles[i].media.appendChild(v);
+    S.videos[i] = v;
+    setCap(i, `Loop: 0/${S.maxLoops}`);
+    v.play().catch(() => {});
+  }
+
+  function tick() {
+    if (!S.media.length || S.authWait) return;
+    if (S.pending > 0) { S.batchStart = performance.now(); return; } // 読み込み中は時間を数えない
+    const vidIdx = S.kinds.map((k, i) => k === 'video' ? i : -1).filter(i => i >= 0);
+    if (vidIdx.length) {
+      // 動画がある場合は全動画のループ完了を待つ
+      const done = vidIdx.every(i => S.loops[i] >= S.maxLoops);
+      // ドライブの動画が全滅したときは、エラー表示を残しつつ連続アクセスを避ける
+      if (done && S.hasDrive && vidIdx.every(i => S.loops[i] === Infinity) &&
+          performance.now() - S.batchStart < 3000) return;
+      if (done) {
+        if (!S.fixed) { go(S.batch); }
+        else {
+          vidIdx.forEach(i => {
+            if (S.videos[i] && !S.videos[i].error) { S.loops[i] = 0; setCap(i, `Loop: 0/${S.maxLoops}`); }
+          });
+        }
+      }
+    } else if (!S.fixed) {
+      // 写真のみ：10秒（速度で補正）で次へ
+      const dur = S.photoDur / S.speed;
+      const el = (performance.now() - S.batchStart) / 1000;
+      const rem = Math.max(0, dur - el);
+      S.kinds.forEach((k, i) => { if (k === 'image') setCap(i, `IMAGE (Next in ${rem.toFixed(1)}s)`); });
+      if (el >= dur) go(S.batch);
+    }
+  }
+
+  function go(delta) { S.idx += delta; loadBatch(); }
+
+  // 減速は 1/2, 1/3, 1/4, 1/5、加速は 0.5 刻みで 5.0 まで
+  const SPEEDS = [1/5, 1/4, 1/3, 1/2, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
+  const speedText = () => S.speed < 1 ? `1/${Math.round(1 / S.speed)}x` : `${S.speed.toFixed(1)}x`;
+
+  // dir: +1で一段速く、-1で一段遅く
+  function stepSpeed(dir) {
+    const i = SPEEDS.indexOf(S.speed) + dir;
+    S.speed = SPEEDS[Math.min(SPEEDS.length - 1, Math.max(0, i))];
+    S.videos.forEach(v => { if (v) v.playbackRate = S.speed; });
+    updateProps();
+  }
+  // 動画のループ回数（設定画面と再生画面で共通）
+  function setLoops(n) {
+    if (Number.isFinite(n)) S.maxLoops = Math.min(999, Math.max(1, Math.round(n)));
+    $('loopIn').value = S.maxLoops;
+    $('loopText').textContent = `ループ ${S.maxLoops}回`;
+    S.kinds.forEach((k, i) => {
+      if (k === 'video' && S.loops[i] !== Infinity) setCap(i, `Loop: ${S.loops[i]}/${S.maxLoops}`);
+    });
+  }
+  function toggleLock() {
+    S.fixed = !S.fixed;
+    if (!S.fixed) S.batchStart = performance.now(); // 解除したら写真のカウントをやり直す
+    else S.kinds.forEach((k, i) => { if (k === 'image') setCap(i, 'IMAGE (固定中)'); });
+    updateProps();
+  }
+  function shuffle() {
+    const a = S.media;
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    S.idx = 0;
+    loadBatch();
+  }
+  function toggleFull() {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+  }
+
+  function updateProps() {
+    $('props').textContent =
+      `SPEED : ${speedText()}\nINDEX : ${S.idx + 1}\nTOTAL : ${S.media.length}\nFIXED : ${S.fixed ? 'YES' : 'NO'}`;
+    $('bLock').classList.toggle('on', S.fixed);
+    $('bLock').textContent = S.fixed ? '固定中' : '固定';
+  }
+
+  $('bPrev').onclick = () => go(-S.batch);
+  $('bNext').onclick = () => go(S.batch);
+  $('bSlow').onclick = () => stepSpeed(-1);
+  $('bFast').onclick = () => stepSpeed(1);
+  $('bLoopDown').onclick = $('setLoopDown').onclick = () => setLoops(S.maxLoops - 1);
+  $('bLoopUp').onclick = $('setLoopUp').onclick = () => setLoops(S.maxLoops + 1);
+  $('loopIn').onchange = e => setLoops(e.target.value.trim() === '' ? S.maxLoops : Number(e.target.value));
+  $('bLock').onclick = toggleLock;
+  $('bShuffle').onclick = shuffle;
+  $('bFull').onclick = toggleFull;
+  $('bExit').onclick = stopPlayer;
+
+  addEventListener('keydown', e => {
+    if (!S.timer) return;
+    switch (e.key) {
+      case 'Escape': if (!document.fullscreenElement) stopPlayer(); break;
+      case 'ArrowUp': stepSpeed(1); break;
+      case 'ArrowDown': stepSpeed(-1); break;
+      case 'ArrowRight': go(S.batch); break;
+      case 'ArrowLeft': go(-S.batch); break;
+      case ' ': toggleLock(); break;
+      case 'r': case 'R': shuffle(); break;
+      default: return;
+    }
+    e.preventDefault();
+  });
+
+  // スワイプで前後へ
+  let sx = 0, sy = 0;
+  stage.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  stage.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? S.batch : -S.batch);
+  }, { passive: true });
+
+  initDrive();
+})();
+</script>
+</body>
+</html>
